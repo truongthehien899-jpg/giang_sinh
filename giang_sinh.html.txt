@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta 62BC7744-E278-4743-9AC4-12D5F320FB49 charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Christmas Tree & Snowman Greeting</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #2a3342 0%, #10151f 75%);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      user-select: none;
+    }
+
+    #scene-container {
+      position: fixed;
+      inset: 0;
+    }
+
+    /* Bong bóng lời chúc của người tuyết */
+    #snowman-bubble {
+      position: fixed;
+      top: 0;
+      left: 0;
+      transform: translate(-50%, -100%);
+      background: #ffffff;
+      color: #1c2430;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 2px solid #2c3e50;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      font-family: "Georgia", "Times New Roman", serif;
+      font-style: italic;
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 10;
+    }
+
+    #snowman-bubble.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #snowman-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      left: 24px;
+      border-width: 10px 10px 0 10px;
+      border-style: solid;
+      border-color: #ffffff transparent transparent transparent;
+    }
+
+    #snowman-bubble::before {
+      content: "";
+      position: absolute;
+      bottom: -13px;
+      left: 22px;
+      border-width: 12px 12px 0 12px;
+      border-style: solid;
+      border-color: #2c3e50 transparent transparent transparent;
+      z-index: -1;
+    }
+
+    /* Khung lời chúc chạy từng chữ bên cạnh */
+    #side-greeting {
+      position: fixed;
+      left: 36px;
+      top: 50%;
+      transform: translateY(-50%);
+      max-width: 320px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-left: 4px solid #facc15;
+      border-radius: 16px;
+      padding: 20px 38px 20px 22px;
+      color: #f8fafc;
+      font-size: 17px;
+      line-height: 1.65;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 12;
+      white-space: pre-line;
+    }
+
+    #side-greeting.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #close-greeting-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    #close-greeting-btn:hover {
+      background: rgba(239, 68, 68, 0.85);
+      color: #fff;
+      transform: scale(1.08);
+    }
+
+    #side-greeting-text::after {
+      content: "|";
+      margin-left: 2px;
+      color: #facc15;
+      animation: blinkCursor 0.8s infinite;
+    }
+
+    #side-greeting.done #side-greeting-text::after {
+      display: none;
+    }
+
+    @keyframes blinkCursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    @media (max-width: 640px) {
+      #side-greeting {
+        left: 16px;
+        right: 16px;
+        top: 24px;
+        transform: none;
+        max-width: none;
+        font-size: 15px;
+      }
+    }
+
+    /* Màn hình khóa nhập mật khẩu */
+    #lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 22, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 20;
+      transition: opacity 0.4s ease;
+    }
+
+    #lock-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .password-box {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #password-input {
+      padding: 11px 16px;
+      font-size: 16px;
+      letter-spacing: 3px;
+      text-align: center;
+      width: 150px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #password-input::placeholder {
+      letter-spacing: normal;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+
+    #password-input:focus {
+      border-color: #e63946;
+      box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.25);
+    }
+
+    #password-input.shake {
+      border-color: #ef4444;
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    #unlock-btn {
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 999px;
+      background: #e63946;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(230, 57, 70, 0.45);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    #unlock-btn:hover {
+      background: #d62839;
+      transform: scale(1.04);
+    }
+
+    #error-msg {
+      color: #f87171;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.7);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 6px 14px;
+      border-radius: 20px;
+      z-index: 10;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-container"></div>
+
+  <div id="snowman-bubble" role="status" aria-live="polite">
+    Merry Christmas
+  </div>
+
+  <!-- Khung lời chúc hiện từng chữ bên cạnh + nút thoát -->
+  <div id="side-greeting" aria-live="polite">
+    <button id="close-greeting-btn" type="button" title="Thoát lời chúc" aria-label="Thoát lời chúc">
+      &times;
+    </button>
+    <div id="side-greeting-text"></div>
+  </div>
+
+  <div id="lock-overlay">
+    <h2>🎄 Khung cảnh Giáng Sinh đang khóa</h2>
+    <p style="color: #cbd5e1; font-size: 14px;">Nhập mật khẩu để mở khóa (gợi ý: ngày Giáng Sinh)</p>
+    <div class="password-box">
+      <input
+        type="password"
+        id="password-input"
+        maxlength="10"
+        placeholder="Nhập mật khẩu"
+        autocomplete="off"
+      />
+      <button id="unlock-btn">Mở khóa</button>
+    </div>
+    <p id="error-msg"></p>
+  </div>
+
+  <div class="hint">HeHe:></div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const PASSCODE = "2512";
+
+    // --- Biến trạng thái mô phỏng logic lời chào của người tuyết ---
+    let isLockScreenUnlocked = false;
+    let isSnowmanBubbleDismissed = false;
+    let isSnowmanBubbleReady = false;
+    let snowmanGreetingTimer = null;
+    const viewedLetterTexts = new Set();
+
+    // --- Biến trạng thái hiệu ứng lời chúc bên cạnh ---
+    const SIDE_MESSAGE =
+      "Lại mùa Giáng sinh FA nữa.\nchúc chị đêm giáng sinh thả nhiều thính, cá đớp nhiều để thoát kiếp FA đi nhé.";
+    let hasTriggeredSideGreeting = false;
+    let sideDelayTimer = null;
+    let typingInterval = null;
+
+    const bubbleEl = document.getElementById("snowman-bubble");
+    const sideGreetingEl = document.getElementById("side-greeting");
+    const sideGreetingTextEl = document.getElementById("side-greeting-text");
+    const closeGreetingBtnEl = document.getElementById("close-greeting-btn");
+    const lockOverlayEl = document.getElementById("lock-overlay");
+    const unlockBtnEl = document.getElementById("unlock-btn");
+    const passwordInputEl = document.getElementById("password-input");
+    const errorMsgEl = document.getElementById("error-msg");
+
+    // --- Hàm gõ từng chữ ---
+    function typeWriterEffect(text, textEl, containerEl, speed = 55) {
+      clearInterval(typingInterval);
+      textEl.textContent = "";
+      containerEl.classList.remove("done");
+      containerEl.classList.add("show");
+      let index = 0;
+
+      typingInterval = setInterval(() => {
+        textEl.textContent += text.charAt(index);
+        index++;
+        if (index >= text.length) {
+          clearInterval(typingInterval);
+          typingInterval = null;
+          containerEl.classList.add("done");
+        }
+      }, speed);
+    }
+
+    // --- Hàm thoát / ẩn khung lời chúc ---
+    function dismissSideGreeting() {
+      clearTimeout(sideDelayTimer);
+      sideDelayTimer = null;
+      clearInterval(typingInterval);
+      typingInterval = null;
+      sideGreetingEl.classList.remove("show");
+      sideGreetingEl.classList.remove("done");
+      sideGreetingTextEl.textContent = "";
+    }
+
+    closeGreetingBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dismissSideGreeting();
+    });
+
+    // --- Lắng nghe sự kiện bấm vào khung cảnh ---
+    document.getElementById("scene-container").addEventListener("pointerdown", () => {
+      if (!isLockScreenUnlocked || hasTriggeredSideGreeting) return;
+      hasTriggeredSideGreeting = true;
+
+      // Sau khi bấm vào khoảng 5s thì hiện từng chữ bên cạnh
+      sideDelayTimer = setTimeout(() => {
+        typeWriterEffect(SIDE_MESSAGE, sideGreetingTextEl, sideGreetingEl, 55);
+      }, 5000);
+    });
+
+    // --- Khởi tạo Scene, Camera, Renderer ---
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x1b2432, 0.035);
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 2.6, 8.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.getElementById("scene-container").appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0.3, 1.7, 0);
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+
+    // --- Ánh sáng (mặt trăng sáng phía sau + ánh sáng dịu) ---
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
+    scene.add(ambientLight);
+
+    const moonLight = new THREE.DirectionalLight(0xf8fafc, 1.4);
+    moonLight.position.set(2, 6, -5);
+    moonLight.castShadow = true;
+    scene.add(moonLight);
+
+    const frontFillLight = new THREE.DirectionalLight(0xffffff, 0.7);
+    frontFillLight.position.set(-3, 4, 6);
+    scene.add(frontFillLight);
+
+    // Mặt trăng phát sáng trên nền tuyết
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.65, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+    );
+    moonMesh.position.set(0.8, 4.4, -4.5);
+    scene.add(moonMesh);
+
+    // Mặt tuyết phủ rộng
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(35, 35),
+      new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        roughness: 0.9,
+        metalness: 0.05
+      })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // --- Các cây thông nền nhỏ phía sau ---
+    function createBackgroundTree(x, z, scale = 1) {
+      const group = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x1e4d3b,
+        roughness: 0.85
+      });
+
+      for (let i = 0; i < 3; i++) {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry((0.95 - i * 0.22) * scale, 1.15 * scale, 7),
+          mat
+        );
+        cone.position.y = (0.6 + i * 0.55) * scale;
+        group.add(cone);
+      }
+
+      group.position.set(x, 0, z);
+      scene.add(group);
+    }
+
+    [
+      [-3.8, -2.2, 1.1],
+      [-2.5, -2.6, 0.9],
+      [-1.3, -2.4, 0.75],
+      [2.8, -2.5, 0.85],
+      [4.0, -2.1, 1.05]
+    ].forEach(([x, z, s]) => createBackgroundTree(x, z, s));
+
+    // --- Cây thông Noel chính ở giữa ---
+    const mainTree = new THREE.Group();
+    const foliageMat = new THREE.MeshStandardMaterial({
+      color: 0x2d7a32,
+      roughness: 0.65,
+      metalness: 0.05
+    });
+
+    const tiers = [
+      { radius: 1.85, height: 1.4, y: 0.95 },
+      { radius: 1.5, height: 1.25, y: 1.75 },
+      { radius: 1.15, height: 1.1, y: 2.45 },
+      { radius: 0.8, height: 0.95, y: 3.05 },
+      { radius: 0.48, height: 0.75, y: 3.55 }
+    ];
+
+    tiers.forEach((t) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(t.radius, t.height, 24), foliageMat);
+      cone.position.y = t.y;
+      cone.castShadow = true;
+      cone.receiveShadow = true;
+      mainTree.add(cone);
+    });
+
+    // Ngôi sao phát sáng trên đỉnh
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), starMat);
+    star.position.y = 4.1;
+    mainTree.add(star);
+
+    // Quả châu trang trí & đèn nháy quanh cây
+    const ornamentColors = [0xef4444, 0x3b82f6, 0xfacc15, 0xec4899, 0x38bdf8];
+    const blinkingBulbs = [];
+
+    for (let i = 0; i < 36; i++) {
+      const progress = i / 36;
+      const y = 0.6 + progress * 3.1;
+      const maxR = 1.72 * (1 - progress * 0.78);
+      const angle = i * 2.39996;
+
+      const isBulb = i % 2 === 0;
+      const color = ornamentColors[i % ornamentColors.length];
+
+      if (isBulb) {
+        const bulbMat = new THREE.MeshBasicMaterial({ color });
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), bulbMat);
+        bulb.position.set(Math.cos(angle) * maxR, y, Math.sin(angle) * maxR);
+        mainTree.add(bulb);
+        blinkingBulbs.push({ mesh: bulb, phase: i * 0.7 });
+      } else {
+        const ball = new THREE.Mesh(
+          new THREE.SphereGeometry(0.09, 14, 14),
+          new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.4 })
+        );
+        ball.position.set(Math.cos(angle) * (maxR + 0.02), y, Math.sin(angle) * (maxR + 0.02));
+        mainTree.add(ball);
+      }
+    }
+
+    // Các khung ảnh kỷ niệm nhỏ treo trên cây thông
+    function createPhotoCardTexture(label, bgHex) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 128;
+      canvas.height = 150;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 128, 150);
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(10, 10, 108, 104);
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "bold 16px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, 64, 136);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    const photoCards = [
+      { label: "2024", bg: "#fda4af", y: 1.45, angle: 0.4, r: 1.38 },
+      { label: "Love", bg: "#93c5fd", y: 2.05, angle: 2.1, r: 1.08 },
+      { label: "Xmas", bg: "#fde047", y: 2.6, angle: 4.0, r: 0.78 }
+    ];
+
+    photoCards.forEach((p) => {
+      const card = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.34, 0.02),
+        new THREE.MeshStandardMaterial({ map: createPhotoCardTexture(p.label, p.bg) })
+      );
+      card.position.set(Math.cos(p.angle) * p.r, p.y, Math.sin(p.angle) * p.r);
+      card.lookAt(0, p.y, 0);
+      card.rotateY(Math.PI);
+      mainTree.add(card);
+    });
+
+    scene.add(mainTree);
+
+    // --- Các hộp quà dưới gốc cây ---
+    const giftConfigs = [
+      { x: -0.95, z: 0.75, w: 0.48, h: 0.36, d: 0.48, color: 0xdc2626, ribbon: 0xfacc15 },
+      { x: -0.45, z: 1.05, w: 0.38, h: 0.32, d: 0.38, color: 0xfacc15, ribbon: 0xdc2626 },
+      { x: 0.15, z: 1.1, w: 0.44, h: 0.34, d: 0.44, color: 0x2563eb, ribbon: 0xf8fafc },
+      { x: 0.75, z: 0.85, w: 0.42, h: 0.3, d: 0.42, color: 0xeab308, ribbon: 0x16a34a }
+    ];
+
+    giftConfigs.forEach((g) => {
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(g.w, g.h, g.d),
+        new THREE.MeshStandardMaterial({ color: g.color, roughness: 0.4 })
+      );
+      box.position.set(g.x, g.h / 2, g.z);
+      box.castShadow = true;
+
+      const ribbonX = new THREE.Mesh(
+        new THREE.BoxGeometry(g.w + 0.02, g.h + 0.02, 0.08),
+        new THREE.MeshStandardMaterial({ color: g.ribbon })
+      );
+      ribbonX.position.copy(box.position);
+
+      const ribbonZ = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, g.h + 0.02, g.d + 0.02),
+        new THREE.MeshStandardMaterial({ color: g.ribbon })
+      );
+      ribbonZ.position.copy(box.position);
+
+      scene.add(box, ribbonX, ribbonZ);
+    });
+
+    // --- Người tuyết bên phải ---
+    const snowmanGroup = new THREE.Group();
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+
+    const bottomBall = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 20), snowMat);
+    bottomBall.position.y = 0.55;
+    bottomBall.castShadow = true;
+
+    const middleBall = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 20), snowMat);
+    middleBall.position.y = 1.32;
+    middleBall.castShadow = true;
+
+    const headBall = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 20), snowMat);
+    headBall.position.y = 1.86;
+    headBall.castShadow = true;
+
+    // Mắt, mũi cà rốt
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), darkMat);
+    leftEye.position.set(-0.09, 1.91, 0.24);
+
+    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), darkMat);
+    rightEye.position.set(0.09, 1.91, 0.24);
+
+    const nose = new THREE.Mesh(
+      new THREE.ConeGeometry(0.045, 0.2, 10),
+      new THREE.MeshStandardMaterial({ color: 0xf97316 })
+    );
+    nose.rotation.x = Math.PI / 2;
+    nose.position.set(0, 1.85, 0.32);
+
+    // Mũ chóp đen
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 20), darkMat);
+    hatBrim.position.y = 2.08;
+    const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.26, 20), darkMat);
+    hatTop.position.y = 2.22;
+
+    // Điểm neo để tính vị trí bong bóng lời chúc trên màn hình
+    const bubbleAnchor = new THREE.Object3D();
+    bubbleAnchor.position.set(0.15, 2.55, 0);
+
+    snowmanGroup.add(bottomBall, middleBall, headBall, leftEye, rightEye, nose, hatBrim, hatTop, bubbleAnchor);
+    snowmanGroup.position.set(2.15, 0, 0.45);
+    snowmanGroup.rotation.y = -0.35;
+    scene.add(snowmanGroup);
+
+    // --- Hạt tuyết rơi ---
+    const snowCount = 450;
+    const snowPositions = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowPositions[i * 3] = (Math.random() - 0.5) * 14;
+      snowPositions[i * 3 + 1] = Math.random() * 8;
+      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 12;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPositions, 3));
+    const snowPoints = new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.07, transparent: true, opacity: 0.85 })
+    );
+    scene.add(snowPoints);
+
+    // --- Logic lời chào của người tuyết ---
+    function syncSnowmanChatMessage() {
+      bubbleEl.textContent = "Merry Christmas";
+      if (isSnowmanBubbleReady && !isSnowmanBubbleDismissed) {
+        bubbleEl.classList.add("show");
+      } else {
+        bubbleEl.classList.remove("show");
+      }
+    }
+
+    function updateSnowmanChatPosition() {
+      const worldPos = new THREE.Vector3();
+      bubbleAnchor.getWorldPosition(worldPos);
+      worldPos.project(camera);
+
+      const x = (worldPos.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-worldPos.y * 0.5 + 0.5) * window.innerHeight;
+
+      bubbleEl.style.left = `${x}px`;
+      bubbleEl.style.top = `${y}px`;
+    }
+
+    function startSnowmanGreetingSequence() {
+      if (!isLockScreenUnlocked) return;
+      if (isSnowmanBubbleDismissed) return;
+      if (viewedLetterTexts.size > 0) {
+        syncSnowmanChatMessage();
+        return;
+      }
+
+      snowmanGreetingTimer = setTimeout(() => {
+        snowmanGreetingTimer = null;
+        if (isSnowmanBubbleDismissed) return;
+        isSnowmanBubbleReady = true;
+        syncSnowmanChatMessage();
+        updateSnowmanChatPosition();
+      }, 1000);
+    }
+
+    // --- Xử lý kiểm tra mật khẩu 2512 ---
+    function attemptUnlock() {
+      const entered = passwordInputEl.value.trim();
+      if (entered === PASSCODE) {
+        errorMsgEl.textContent = "";
+        isLockScreenUnlocked = true;
+        lockOverlayEl.classList.add("hidden");
+        startSnowmanGreetingSequence();
+      } else {
+        errorMsgEl.textContent = "Mật khẩu chưa đúng! Hãy thử lại.";
+        passwordInputEl.classList.remove("shake");
+        void passwordInputEl.offsetWidth;
+        passwordInputEl.classList.add("shake");
+        passwordInputEl.value = "";
+        passwordInputEl.focus();
+      }
+    }
+
+    unlockBtnEl.addEventListener("click", attemptUnlock);
+    passwordInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") attemptUnlock();
+    });
+
+    bubbleEl.addEventListener("click", () => {
+      isSnowmanBubbleDismissed = true;
+      isSnowmanBubbleReady = false;
+      syncSnowmanChatMessage();
+    });
+
+    // Tự động focus vào ô nhập mật khẩu khi mở trang
+    passwordInputEl.focus();
+
+    // --- Vòng lặp animation ---
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Đèn nháy trên cây thông
+      blinkingBulbs.forEach(({ mesh, phase }) => {
+        const pulse = 0.55 + 0.45 * Math.sin(elapsed * 4 + phase);
+        mesh.scale.setScalar(pulse);
+      });
+
+      // Tuyết rơi nhẹ
+      const posAttr = snowGeo.attributes.position;
+      for (let i = 0; i < snowCount; i++) {
+        let y = posAttr.getY(i) - 0.015;
+        let x = posAttr.getX(i) + Math.sin(elapsed + i) * 0.003;
+        if (y < 0) y = 7.5;
+        posAttr.setY(i, y);
+        posAttr.setX(i, x);
+      }
+      posAttr.needsUpdate = true;
+
+      controls.update();
+      updateSnowmanChatPosition();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
